@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>YAI'ly</title>
+    <link rel="stylesheet" href="styleSidepanel.css">
+</head>
+<body>
+<div class="app">
+
+    <div class="header">
+        <div class="logo">Y</div>
+        <div class="header-title">
+            <h3>YAI'ly</h3>
+            <p>Created by Y'ly</p>
+        </div>
+        <button class="icon-btn hidden" id="headerNotifBtn" title="Уведомления">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            <span class="badge-dot hidden" id="notifBadge"></span>
+        </button>
+        <button class="icon-btn hidden" id="headerSettingsBtn" title="Настройки">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+        </button>
+        <button class="icon-btn hidden" id="headerLogoutBtn" title="Выйти">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
+        </button>
+    </div>
+
+    <!-- ===== Вход / регистрация ===== -->
+    <div class="screen hidden" id="authView">
+        <div class="hero" id="heroBox">
+            <h2 id="heroTitle">Добро пожаловать</h2>
+            <p id="heroText">Войди, чтобы решать тесты с помощью AI</p>
+        </div>
+
+        <div class="tabs" id="authTabs" data-mode="login">
+            <button type="button" class="on" data-mode="login">Вход</button>
+            <button type="button" data-mode="register">Регистрация</button>
+        </div>
+
+        <div class="field">
+            <label for="login">Логин</label>
+            <input type="text" id="login" placeholder="Твой логин" autocomplete="username">
+        </div>
+        <div class="field">
+            <label for="password">Пароль</label>
+            <input type="password" id="password" placeholder="••••••••" autocomplete="current-password">
+        </div>
+
+        <div id="registerFields" class="collapsed">
+            <div class="reg-inner">
+                <div class="field">
+                    <label for="email">Email</label>
+                    <input type="email" id="email" placeholder="name@mail.com">
+                </div>
+                <div class="row-2">
+                    <div class="field">
+                        <label for="name">Имя</label>
+                        <input type="text" id="name" placeholder="Имя">
+                    </div>
+                    <div class="field">
+                        <label for="surname">Фамилия</label>
+                        <input type="text" id="surname" placeholder="Необязательно">
+                    </div>
+                </div>
+                <div class="field">
+                    <label for="age">Возраст</label>
+                    <input type="number" id="age" placeholder="18" min="1" max="120">
+                </div>
+            </div>
+        </div>
+
+        <button id="loginBtn" class="btn primary">Войти</button>
+        <p id="authMessage" class="auth-message"></p>
+    </div>
+
+    <!-- ===== Подтверждение почты ===== -->
+    <div class="screen hidden" id="confirmView">
+        <div class="hero">
+            <h2>Подтверди почту</h2>
+            <p>Мы отправили код на <b id="confirmEmailText">…</b>.<br>Введи 6 цифр из письма.</p>
+        </div>
+
+        <div class="code-inputs" id="codeInputs">
+            <input type="text" inputmode="numeric" maxlength="1" data-i="0">
+            <input type="text" inputmode="numeric" maxlength="1" data-i="1">
+            <input type="text" inputmode="numeric" maxlength="1" data-i="2">
+            <input type="text" inputmode="numeric" maxlength="1" data-i="3">
+            <input type="text" inputmode="numeric" maxlength="1" data-i="4">
+            <input type="text" inputmode="numeric" maxlength="1" data-i="5">
+        </div>
+
+        <button id="confirmBtn" class="btn primary">Подтвердить</button>
+
+        <div class="resend-row">
+            <span id="resendHint">Не пришёл код?</span>
+            <button id="resendBtn">Отправить снова</button>
+        </div>
+
+        <button id="confirmBackBtn" class="btn ghost">← Назад ко входу</button>
+        <p id="confirmMessage" class="auth-message"></p>
+    </div>
+
+    <!-- ===== Главный экран ===== -->
+    <div class="main hidden" id="mainView">
+        <div class="scroll">
+
+            <div class="card account">
+                <div class="account-top">
+                    <div class="avatar" id="accAvatar">?</div>
+                    <div class="account-info">
+                        <div class="account-name" id="accName">…</div>
+                        <div class="account-sub">Аккаунт</div>
+                    </div>
+                    <span class="badge-role hidden" id="adminBadge"></span>
+                </div>
+                <div class="tokens-label">
+                    <span>Токены</span>
+                    <b id="tokensText">—</b>
+                </div>
+                <div class="bar"><div class="bar-fill" id="tokensFill"></div></div>
+                <div class="tasks-label">
+                    <span>Задания</span>
+                    <b id="tasksText">—</b>
+                </div>
+                <button id="adminBtn" class="btn admin-btn hidden">🛠 Админ-панель</button>
+                <button id="testerLimitsBtn" class="btn tester-btn hidden">📨 Запросить расширение лимитов</button>
+            </div>
+
+            <!-- Автотест и выбор вопросов (логика в picker.js) -->
+            <div class="card" id="pickerBlock">
+                <label class="switch-row" id="autoRow">
+                    <span>
+                        <span class="t">Автотест</span>
+                        <small>Сам листает страницы, кроме «Закончить попытку»</small>
+                    </span>
+                    <input type="checkbox" id="autoNextToggle">
+                    <span class="slider"></span>
+                </label>
+            </div>
+
+            <div class="card">
+                <div class="picker-head">
+                    <span class="t">Вопросы на странице</span>
+                    <button type="button" id="pickerClear" class="pill-btn hidden">Все</button>
+                    <button type="button" id="pickerRefresh" class="pill-btn" title="Перечитать страницу">↻</button>
+                </div>
+                <div class="q-chips" id="qChips"></div>
+                <p class="picker-hint" id="pickerHint">Ничего не выбрано: решатся все</p>
+            </div>
+
+            <div class="section-title"><span>Результаты</span><span id="doneCount"></span></div>
+
+            <div class="results" id="results">
+                <p class="hint">✨ Открой страницу с тестом и нажми «Решить тест».</p>
+            </div>
+        </div>
+
+        <div class="dock">
+            <button id="autoTestBtn" class="btn primary">Решить тест</button>
+            <button id="stopAutoBtn" class="btn danger-soft hidden">⏹ Остановить</button>
+            <button id="exportBtn" class="btn ghost hidden">📥 Скачать результаты</button>
+        </div>
+    </div>
+
+    <!-- ===== Настройки ===== -->
+    <div class="screen hidden" id="settingsView">
+        <div class="back-row">
+            <button id="settingsBackBtn" class="icon-btn" title="Назад">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+            </button>
+            <h2>Настройки</h2>
+        </div>
+
+        <div class="card form">
+            <p class="settings-title">Профиль</p>
+            <div class="row-2">
+                <div class="field"><label for="setName">Имя</label><input type="text" id="setName" placeholder="Имя"></div>
+                <div class="field"><label for="setSurname">Фамилия</label><input type="text" id="setSurname" placeholder="Фамилия"></div>
+            </div>
+            <div class="field"><label for="setAge">Возраст</label><input type="number" id="setAge" placeholder="Возраст" min="1" max="120"></div>
+            <button id="saveProfileBtn" class="btn primary">Сохранить</button>
+            <p id="profileMessage" class="auth-message"></p>
+        </div>
+
+        <div class="card form">
+            <p class="settings-title">Смена пароля</p>
+            <div class="field"><label for="curPass">Текущий пароль</label><input type="password" id="curPass" placeholder="••••••••" autocomplete="current-password"></div>
+            <div class="field"><label for="newPass">Новый пароль</label><input type="password" id="newPass" placeholder="••••••••" autocomplete="new-password"></div>
+            <div class="field"><label for="newPass2">Повтори новый пароль</label><input type="password" id="newPass2" placeholder="••••••••" autocomplete="new-password"></div>
+            <button id="sendPassCodeBtn" class="btn">Получить код на почту</button>
+
+            <div id="passCodeBlock" class="hidden">
+                <div class="field"><label for="passCode">Код из письма</label><input type="text" id="passCode" placeholder="123456" inputmode="numeric" maxlength="6"></div>
+                <button id="confirmPassBtn" class="btn primary">Подтвердить смену</button>
+            </div>
+            <p id="passwordMessage" class="auth-message"></p>
+        </div>
+
+        <button id="logoutBtn" class="btn danger-soft">Выйти из аккаунта</button>
+    </div>
+
+        <!-- ===== Уведомления ===== -->
+    <div class="screen hidden" id="notifView">
+        <div class="back-row">
+            <button id="notifBackBtn" class="icon-btn" title="Назад">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+            </button>
+            <h2>Уведомления</h2>
+            <button id="notifClearAllBtn" class="pill-btn hidden" title="Удалить все">Очистить</button>
+        </div>
+
+        <div class="notif-list" id="notifList"></div>
+        <p class="hint" id="notifEmptyHint">Пока нет уведомлений</p>
+    </div>
+
+</div>
+
+<script src="sidepanel.js"></script>
+<script src="picker.js"></script>
+</body>
+</html>

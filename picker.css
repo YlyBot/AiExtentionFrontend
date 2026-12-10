@@ -1,0 +1,147 @@
+/* picker.css - автотест и выбор вопросов (тёмная тема YAI'ly) */
+
+.picker {
+    padding: 12px 20px;
+    background: #0f0f0f;
+    border-bottom: 1px solid #2a2a2a;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+/* Переключатель «Автотест» */
+.switch-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    user-select: none;
+}
+
+.switch-row small {
+    display: block;
+    font-weight: 400;
+    font-size: 11px;
+    color: #777;
+    margin-top: 2px;
+}
+
+.switch-row.disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.switch-row input {
+    display: none;
+}
+
+.switch-row .slider {
+    position: relative;
+    flex-shrink: 0;
+    width: 38px;
+    height: 20px;
+    background: #2a2a2a;
+    border-radius: 10px;
+    transition: background 0.2s;
+}
+
+.switch-row .slider::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 16px;
+    height: 16px;
+    background: #999;
+    border-radius: 50%;
+    transition: all 0.2s;
+}
+
+.switch-row input:checked + .slider {
+    background: #10a37f;
+}
+
+.switch-row input:checked + .slider::after {
+    left: 20px;
+    background: #fff;
+}
+
+/* Шапка списка вопросов */
+.picker-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: #aaa;
+}
+
+.picker-head span {
+    flex: 1;
+}
+
+button.link-btn {
+    width: auto;
+    padding: 2px 8px;
+    background: none;
+    border: 1px solid #333;
+    border-radius: 6px;
+    color: #888;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+button.link-btn:hover {
+    color: #ddd;
+    background: rgba(255, 255, 255, 0.05);
+}
+
+/* Кнопки-вопросы */
+.q-chips {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(38px, 1fr));
+    gap: 6px;
+    max-height: 132px;
+    overflow-y: auto;
+}
+
+button.q-chip {
+    width: auto;
+    padding: 7px 0;
+    background: #1a1a1a;
+    border: 1px solid #333;
+    border-radius: 8px;
+    color: #bbb;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+button.q-chip:hover {
+    border-color: #10a37f;
+}
+
+button.q-chip.on {
+    background: rgba(16, 163, 127, 0.2);
+    border-color: #10a37f;
+    color: #fff;
+}
+
+button.q-chip.unsupported {
+    border-style: dashed;
+    color: #777;
+}
+
+.picker-hint {
+    font-size: 11px;
+    color: #777;
+}
+
+.picker button.secondary {
+    margin-top: 0;
+}
+
+.q-chips::-webkit-scrollbar { width: 6px; }
+.q-chips::-webkit-scrollbar-thumb { background: #444; border-radius: 3px; }

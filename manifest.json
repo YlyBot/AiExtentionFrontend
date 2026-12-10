@@ -1,0 +1,52 @@
+{
+  "manifest_version": 3,
+  "name": "YAI'ly",
+  "version": "1.0.0",
+  "description": "Уничтожение тестов by Yly | AI ассистент для автоматического прохождения тестов и анализа веб-страниц",
+  "author": "Yly",
+
+  "permissions": [
+    "sidePanel",
+    "activeTab",
+    "scripting",
+    "storage",
+    "tabs"
+  ],
+
+  "optional_permissions": [
+    "history",
+    "bookmarks"
+  ],
+
+  "host_permissions": [
+    "<all_urls>"
+  ],
+
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  },
+
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+
+  "action": {
+    "default_title": "YAI'ly - AI ассистент"
+  },
+
+  "web_accessible_resources": [
+    {
+      "resources": ["icons/*", "styleSidepanel.css"],
+      "matches": ["<all_urls>"]
+    }
+  ],
+
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self'"
+  },
+
+  "minimum_chrome_version": "114",
+
+  "offline_enabled": true
+}
