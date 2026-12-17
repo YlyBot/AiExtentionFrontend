@@ -893,32 +893,45 @@ function buildExportText(data) {
             const sortedSubs = [...subs].sort((a, b) => compareLabels(a.label, b.label));
 
             const opts = sortedSubs[0].options || [];
+            const optImgs = sortedSubs[0].optionImages || [];
             if (opts.length) {
-                lines.push('Варианты ответов:');
-                opts.forEach((o, i) => lines.push(`  ${String.fromCharCode(65 + i)}) ${o}`));
-                lines.push('');
+                parts.push('<h3>Варианты ответов</h3><ol type="A">');
+                opts.forEach((o, i) => {
+                    const img = optImgs[i];
+                    if (img) {
+                        parts.push(`<li><img src="${img}" alt="option ${String.fromCharCode(65+i)}"></li>`);
+                    } else {
+                        parts.push(`<li>${escapeHtml(o)}</li>`);
+                    }
+                });
+                parts.push('</ol>');
             }
 
             for (const it of sortedSubs) {
                 const num = it.label || it.questionNum;
+                const itOptImgs = it.optionImages || [];
 
-                let chosenWithLetter = it.chosen || '—';
-                if (it.chosen && Array.isArray(it.options) && it.options.length) {
+                let chosenHtml;
+                if (it.chosen && it.options?.length) {
                     const idx = it.options.findIndex(o => o === it.chosen);
-                    if (idx >= 0) {
-                        chosenWithLetter = `${String.fromCharCode(65 + idx)}) ${it.chosen}`;
+                    if (idx >= 0 && itOptImgs[idx]) {
+                        chosenHtml = `<img src="${itOptImgs[idx]}" alt="chosen" style="max-height:100px;vertical-align:middle"> (вариант ${String.fromCharCode(65 + idx)})`;
+                    } else if (idx >= 0) {
+                        chosenHtml = `${String.fromCharCode(65 + idx)}) ${escapeHtml(it.chosen)}`;
+                    } else {
+                        chosenHtml = escapeHtml(it.chosen);
                     }
+                } else {
+                    chosenHtml = escapeHtml(it.chosen || '—');
                 }
 
                 const ctx = cleanContext(it.subContext);
-
-                lines.push(`Вопрос ${num}:`);
-                if (ctx) {
-                    lines.push(`  Задание:   ${ctx}`);
-                }
-                lines.push(`  Мой ответ: ${chosenWithLetter}`);
-                lines.push(`  Статус:    ${it.ok ? '✅' : '❌'}`);
-                lines.push('');
+                parts.push(`<div class="q${it.ok ? '' : ' fail'}">`);
+                parts.push(`<b>Вопрос ${escapeHtml(num)}</b>`);
+                if (ctx) parts.push(`<p><em>Задание:</em> ${escapeHtml(ctx)}</p>`);
+                parts.push(`<p><em>Мой ответ:</em> ${chosenHtml}</p>`);
+                parts.push(`<p><em>Статус:</em> ${it.ok ? '✅' : '❌'}</p>`);
+                parts.push('</div>');
             }
         }
         lines.push('');

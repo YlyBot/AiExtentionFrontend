@@ -167,7 +167,8 @@ async function solveUnit(unit, onItem, onQuestion, isRetry = false) {
                 text: msg.text || '',
                 options: Array.isArray(msg.options) ? msg.options : [],
                 items: Array.isArray(msg.items) ? msg.items : [],
-                images: Array.isArray(msg.images) ? msg.images : []   // ← NEW
+                images: Array.isArray(msg.images) ? msg.images : [],
+                optionImages: Array.isArray(msg.optionImages) ? msg.optionImages : []
             };
             if (onQuestion) await onQuestion(currentQuestion);
             } else if (msg.type === 'item') {
@@ -410,7 +411,8 @@ async function solvePage(tab, page, onlyIdx, announceStart) {
         condition: q.text || '',
         subContext: sub?.context || extractContextFromDisplay(text),
         options: (sub?.options?.length ? sub.options : (q.options || [])),
-        images: q.images || [], 
+        images: q.images || [],
+        optionImages: q.optionImages || [],
         chosen: item.chosenText || text,
         displayText: text,
         ok
