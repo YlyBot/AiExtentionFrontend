@@ -6,11 +6,8 @@
   "author": "Yly",
 
   "permissions": [
-    "sidePanel",
-    "activeTab",
-    "scripting",
-    "storage",
-    "tabs"
+      "sidePanel", "activeTab", "scripting",
+      "storage", "tabs", "notifications", "alarms"
   ],
 
   "optional_permissions": [

@@ -13,6 +13,11 @@ class AuthError extends Error {}
 console.log("🚀 YAI'ly: Service Worker запущен");
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+    if (message.type === 'pollNow') {
+        pollNotifications({ fromPanel: true }).catch(() => {});
+        sendResponse({ success: true });
+        return true;
+    }
     if (message.type === 'autoAnswer') {
         handleAutoAnswer(sendResponse);
         return true;
@@ -158,11 +163,13 @@ async function solveUnit(unit, onItem, onQuestion, isRetry = false) {
             const msg = JSON.parse(line);
 
             if (msg.type === 'question') {
-                currentQuestion = {
-                    text: msg.text || '',
-                    options: Array.isArray(msg.options) ? msg.options : []
-                };
-                if (onQuestion) await onQuestion(currentQuestion);
+            currentQuestion = {
+                text: msg.text || '',
+                options: Array.isArray(msg.options) ? msg.options : [],
+                items: Array.isArray(msg.items) ? msg.items : [],
+                images: Array.isArray(msg.images) ? msg.images : []   // ← NEW
+            };
+            if (onQuestion) await onQuestion(currentQuestion);
             } else if (msg.type === 'item') {
                 received++;
                 // прикладываем снимок к пункту — дальше он идёт в буфер экспорта
@@ -206,6 +213,39 @@ async function solveUnit(unit, onItem, onQuestion, isRetry = false) {
 function notifyPanel(payload) {
     chrome.runtime.sendMessage({ type: 'progress', ...payload }).catch(() => {});
 }
+
+const ICON_URL = "for_notifications.png"
+
+function showNotification({ title, message, id, onClick }) {
+    chrome.notifications.create(
+        id || `yai-${Date.now()}`,
+        {
+            type: 'basic',
+            iconUrl: chrome.runtime.getURL(ICON_URL),
+            title: title || "YAI'ly",
+            message: message || '',
+            priority: 1,          // -2..2; 1 = показывать ~7 сек
+            requireInteraction: false
+        },
+        (notifId) => {
+            if (chrome.runtime.lastError) {
+                console.warn('Notification failed:', chrome.runtime.lastError.message);
+                return;
+            }
+            if (onClick) notificationClickHandlers.set(notifId, onClick);
+        }
+    );
+}
+
+const notificationClickHandlers = new Map();
+
+chrome.notifications.onClicked.addListener((notifId) => {
+    const handler = notificationClickHandlers.get(notifId);
+    notificationClickHandlers.delete(notifId);
+    if (handler) handler();
+    else chrome.sidePanel.open({ windowId: -1 }).catch(() => {});
+    chrome.notifications.clear(notifId);
+});
 
 // Сколько запросов к бэкенду идёт одновременно
 const CONCURRENCY = 4;
@@ -364,16 +404,17 @@ async function solvePage(tab, page, onlyIdx, announceStart) {
         const sub = (q.items || []).find(x => x.label === item.label);
 
         exportBuffer.push({
-            page,
-            questionNum: unit.num,
-            label: item.label || unit.num,
-            condition: q.text || '',
-            subContext: sub?.context || extractContextFromDisplay(text),
-            options: (sub?.options?.length ? sub.options : (q.options || [])),
-            chosen: item.chosenText || text,
-            displayText: text,
-            ok
-        });
+        page,
+        questionNum: unit.num,
+        label: item.label || unit.num,
+        condition: q.text || '',
+        subContext: sub?.context || extractContextFromDisplay(text),
+        options: (sub?.options?.length ? sub.options : (q.options || [])),
+        images: q.images || [], 
+        chosen: item.chosenText || text,
+        displayText: text,
+        ok
+    });
 
         note({ kind: 'result', question: item.label, status: ok ? '✅' : '❌', answer: text });
     };
@@ -477,6 +518,15 @@ async function handleAutoAnswer(sendResponse) {
                 }
             });
             broadcast({ type: 'exportReady', count: exportBuffer.length });
+
+            const errors = exportBuffer.filter(i => !i.ok).length;
+            showNotification({
+                title: totalFilled > 0 ? '✅ Тест решён' : '⚠️ Тест завершён',
+                message: totalFilled > 0
+                    ? `Проставлено ${totalFilled} из ${totalAll}` +
+                    (errors ? `, с ошибками: ${errors}` : '')
+                    : 'Ничего не удалось проставить'
+            });
         }
 
         sendResponse({
@@ -510,8 +560,7 @@ async function handleAutoAnswer(sendResponse) {
         broadcast({ type: 'autoState', running: false });
         broadcast({ type: 'pageChanged' });
     }
-}
-
+}   
 // ========== НАСТРОЙКИ АККАУНТА ==========
 
 function extractMessage(text, fallback) {
@@ -665,6 +714,9 @@ async function handleLogin({ login, password }, sendResponse) {
         const data = await response.json();
         await chrome.storage.local.set({ token: data.token, login });
         sendResponse({ success: true });
+        await chrome.storage.session.remove('knownIds');
+        startPolling(); 
+
     } catch (err) {
         console.warn('Ошибка входа:', err);
         sendResponse({ success: false, message: 'Не удалось связаться с сервером' });
@@ -687,6 +739,10 @@ async function handleLogout(sendResponse) {
     }
 
     await chrome.storage.local.remove('token');
+
+    stopPolling();
+    await chrome.storage.session.remove('knownIds');    
+
     sendResponse({ success: true });
 }
 
@@ -880,3 +936,109 @@ function clickNextPage() {
     btn.click();
     return { ok: true, label: label(btn) };
 }
+
+
+// Фоновый опрос уведомлений
+// ========== УВЕДОМЛЕНИЯ: ФОНОВЫЙ ОПРОС ==========
+
+const POLL_ALARM = 'notif-poll';
+
+// ---- хранилище known ids между пробуждениями SW ----
+async function loadKnownIds() {
+    const { knownIds } = await chrome.storage.session.get('knownIds');
+    return new Set(knownIds || []);
+}
+
+async function saveKnownIds(set) {
+    await chrome.storage.session.set({ knownIds: Array.from(set) });
+}
+
+// ---- открыть боковую панель (sidePanel.open требует реальный windowId) ----
+async function openSidePanel() {
+    try {
+        const win = await chrome.windows.getCurrent();
+        if (win?.id != null) {
+            await chrome.sidePanel.open({ windowId: win.id });
+        }
+    } catch (e) {
+        console.warn('sidePanel.open failed:', e?.message || e);
+    }
+}
+
+// ---- опрос ----
+async function pollNotifications({ fromPanel = false } = {}) {
+    const { token } = await chrome.storage.local.get('token');
+    if (!token || isTokenExpired(token)) return;
+
+    let resp;
+    try {
+        resp = await callApi(NOTIF_URL, 'GET');
+    } catch (err) {
+        return;
+    }
+    if (!resp?.success || !Array.isArray(resp.data)) return;
+
+    const known = await loadKnownIds();
+    const fresh = resp.data.filter(n => !known.has(n.id) && !n.isRead);
+
+    // Первый запуск сессии: запоминаем всё, что есть, и НЕ спамим.
+    // Исключение — если poll запущен из панели (пользователь сам её открыл
+    // и ждёт увидеть новое): тогда показываем непрочитанные.
+    if (known.size === 0) {
+        resp.data.forEach(n => known.add(n.id));
+        await saveKnownIds(known);
+        if (!fromPanel) return;
+        // из панели: fresh пересчитываем уже без учёта known
+        const unread = resp.data.filter(n => !n.isRead);
+        for (const n of unread) {
+            showNotification({
+                title: "YAI'ly — новое уведомление",
+                message: n.message || '',
+                id: `notif-${n.id}`,
+                onClick: () => {
+                    openSidePanel();
+                    chrome.runtime.sendMessage({ type: 'openNotifications' }).catch(() => {});
+                }
+            });
+        }
+        return;
+    }
+
+    if (fresh.length === 0) return;
+
+    for (const n of fresh) {
+        known.add(n.id);
+        showNotification({
+            title: "YAI'ly — новое уведомление",
+            message: n.message || '',
+            id: `notif-${n.id}`,
+            onClick: () => {
+                openSidePanel();
+                chrome.runtime.sendMessage({ type: 'openNotifications' }).catch(() => {});
+            }
+        });
+    }
+
+    await saveKnownIds(known);
+}
+
+// ---- запуск / остановка через chrome.alarms ----
+function startPolling() {
+    chrome.alarms.create(POLL_ALARM, {
+        periodInMinutes: 1,
+        delayInMinutes: 0.1      // первый запуск ~через 6 сек
+    });
+    // и сразу один раз, не ждать alarm
+    pollNotifications({ fromPanel: false }).catch(() => {});
+}
+
+function stopPolling() {
+    chrome.alarms.clear(POLL_ALARM);
+}
+
+chrome.alarms.onAlarm.addListener((alarm) => {
+    if (alarm.name === POLL_ALARM) pollNotifications({ fromPanel: false }).catch(() => {});
+});
+
+chrome.runtime.onStartup.addListener(startPolling);
+chrome.runtime.onInstalled.addListener(startPolling);
