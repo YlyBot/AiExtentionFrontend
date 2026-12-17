@@ -893,13 +893,115 @@ function buildExportText(data) {
             const sortedSubs = [...subs].sort((a, b) => compareLabels(a.label, b.label));
 
             const opts = sortedSubs[0].options || [];
+            if (opts.length) {
+                lines.push('Варианты ответов:');
+                opts.forEach((o, i) => lines.push(`  ${String.fromCharCode(65 + i)}) ${o}`));
+                lines.push('');
+            }
+
+            for (const it of sortedSubs) {
+                const num = it.label || it.questionNum;
+
+                let chosenWithLetter = it.chosen || '—';
+                if (it.chosen && Array.isArray(it.options) && it.options.length) {
+                    const idx = it.options.findIndex(o => o === it.chosen);
+                    if (idx >= 0) {
+                        chosenWithLetter = `${String.fromCharCode(65 + idx)}) ${it.chosen}`;
+                    }
+                }
+
+                const ctx = cleanContext(it.subContext);
+
+                lines.push(`Вопрос ${num}:`);
+                if (ctx) {
+                    lines.push(`  Задание:   ${ctx}`);
+                }
+                lines.push(`  Мой ответ: ${chosenWithLetter}`);
+                lines.push(`  Статус:    ${it.ok ? '✅' : '❌'}`);
+                lines.push('');
+            }
+        }
+        lines.push('');
+    }
+
+    lines.push('════════════════════════════════════════');
+    lines.push('  ПРОМПТ ДЛЯ ПРОВЕРКИ');
+    lines.push('════════════════════════════════════════');
+    lines.push('');
+    lines.push(VERIFY_PROMPT);
+    lines.push('');
+
+    return lines.join('\n');
+}
+
+function escapeHtml(s) {
+    return String(s || '').replace(/[&<>"']/g, c => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
+}
+
+function buildExportHtml(data) {
+    const parts = [];
+    const d = new Date(data.date);
+    const dateStr = isNaN(d) ? '—' : d.toLocaleString('ru-RU');
+
+    parts.push('<!DOCTYPE html><html><head><meta charset="utf-8">');
+    parts.push('<title>YAI\'ly — результаты</title>');
+    parts.push('<style>');
+    parts.push('body{font-family:system-ui,-apple-system,sans-serif;max-width:900px;margin:2em auto;padding:0 1em;line-height:1.55;color:#222}');
+    parts.push('h1{font-size:1.4em;border-bottom:2px solid #10a37f;padding-bottom:.3em}');
+    parts.push('h2{font-size:1.15em;margin-top:1.5em;color:#555}');
+    parts.push('h3{font-size:1em;margin-top:1.2em}');
+    parts.push('img{max-width:100%;height:auto;border:1px solid #ddd;border-radius:4px;margin:.6em 0;display:block}');
+    parts.push('.q{margin:1em 0;padding:.8em 1em;border-left:3px solid #10a37f;background:#f9f9f9;border-radius:4px}');
+    parts.push('.q.fail{border-left-color:#ff6b6b;background:#fff5f5}');
+    parts.push('.q b{display:block;margin-bottom:.3em}');
+    parts.push('.q p{margin:.25em 0}');
+    parts.push('ol[type=A]{padding-left:1.5em}');
+    parts.push('pre{background:#f4f4f4;padding:1em;border-radius:6px;white-space:pre-wrap;word-wrap:break-word;font-family:ui-monospace,Consolas,monospace;font-size:.9em}');
+    parts.push('.meta{color:#666;font-size:.9em;margin-bottom:1.5em}');
+    parts.push('</style></head><body>');
+
+    parts.push('<h1>РЕЗУЛЬТАТЫ ТЕСТА — YAI\'ly</h1>');
+    parts.push(`<div class="meta">Дата: ${dateStr}<br>URL: ${escapeHtml(data.url || '—')}<br>Всего ответов: ${data.items.length}</div>`);
+
+    const byPage = new Map();
+    for (const it of data.items) {
+        if (!byPage.has(it.page)) byPage.set(it.page, []);
+        byPage.get(it.page).push(it);
+    }
+
+    for (const [page, items] of byPage) {
+        parts.push(`<h2>Страница ${page}</h2>`);
+
+        const byCondition = new Map();
+        for (const it of items) {
+            const key = it.condition || `__q${it.questionNum}`;
+            if (!byCondition.has(key)) byCondition.set(key, []);
+            byCondition.get(key).push(it);
+        }
+
+        for (const [condition, subs] of byCondition) {
+            if (condition && !condition.startsWith('__')) {
+                parts.push('<h3>Условие</h3>');
+                parts.push(`<p>${escapeHtml(condition)}</p>`);
+            }
+
+            const imgs = subs[0].images || [];
+            for (const img of imgs) {
+                parts.push(`<img src="${img}" alt="image">`);
+            }
+
+            const sortedSubs = [...subs].sort((a, b) => compareLabels(a.label, b.label));
+
+            const opts = sortedSubs[0].options || [];
             const optImgs = sortedSubs[0].optionImages || [];
             if (opts.length) {
                 parts.push('<h3>Варианты ответов</h3><ol type="A">');
                 opts.forEach((o, i) => {
                     const img = optImgs[i];
                     if (img) {
-                        parts.push(`<li><img src="${img}" alt="option ${String.fromCharCode(65+i)}"></li>`);
+                        parts.push(`<li><img src="${img}" alt="option ${String.fromCharCode(65 + i)}"></li>`);
                     } else {
                         parts.push(`<li>${escapeHtml(o)}</li>`);
                     }
@@ -934,103 +1036,6 @@ function buildExportText(data) {
                 parts.push('</div>');
             }
         }
-        lines.push('');
-    }
-
-    lines.push('════════════════════════════════════════');
-    lines.push('  ПРОМПТ ДЛЯ ПРОВЕРКИ');
-    lines.push('════════════════════════════════════════');
-    lines.push('');
-    lines.push(VERIFY_PROMPT);
-    lines.push('');
-
-    return lines.join('\n');
-}
-
-function escapeHtml(s) {
-    return String(s || '').replace(/[&<>"']/g, c => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-    }[c]));
-}
-
-function buildExportHtml(data) {
-    const parts = [];
-    parts.push('<!DOCTYPE html><html><head><meta charset="utf-8">');
-    parts.push('<title>YAI\'ly — результаты</title>');
-    parts.push('<style>');
-    parts.push('body{font-family:system-ui,-apple-system,sans-serif;max-width:900px;margin:2em auto;padding:0 1em;line-height:1.55;color:#222}');
-    parts.push('h1{font-size:1.4em;border-bottom:2px solid #10a37f;padding-bottom:.3em}');
-    parts.push('h2{font-size:1.15em;margin-top:1.5em;color:#555}');
-    parts.push('h3{font-size:1em;margin-top:1.2em}');
-    parts.push('img{max-width:100%;height:auto;border:1px solid #ddd;border-radius:4px;margin:.6em 0;display:block}');
-    parts.push('.q{margin:1em 0;padding:.8em 1em;border-left:3px solid #10a37f;background:#f9f9f9;border-radius:4px}');
-    parts.push('.q.fail{border-left-color:#ff6b6b;background:#fff5f5}');
-    parts.push('.q b{display:block;margin-bottom:.3em}');
-    parts.push('.q p{margin:.25em 0}');
-    parts.push('ol[type=A]{padding-left:1.5em}');
-    parts.push('pre{background:#f4f4f4;padding:1em;border-radius:6px;white-space:pre-wrap;word-wrap:break-word;font-family:ui-monospace,Consolas,monospace;font-size:.9em}');
-    parts.push('.meta{color:#666;font-size:.9em;margin-bottom:1.5em}');
-    parts.push('</style></head><body>');
-
-    parts.push('<h1>РЕЗУЛЬТАТЫ ТЕСТА — YAI\'ly</h1>');
-    parts.push(`<div class="meta">Дата: ${new Date(data.date).toLocaleString('ru-RU')}<br>`);
-    parts.push(`URL: ${escapeHtml(data.url || '—')}<br>`);
-    parts.push(`Всего ответов: ${data.items.length}</div>`);
-
-    const byPage = new Map();
-    for (const it of data.items) {
-        if (!byPage.has(it.page)) byPage.set(it.page, []);
-        byPage.get(it.page).push(it);
-    }
-
-    for (const [page, items] of byPage) {
-        parts.push(`<h2>Страница ${page}</h2>`);
-
-        const byCondition = new Map();
-        for (const it of items) {
-            const key = it.condition || `__q${it.questionNum}`;
-            if (!byCondition.has(key)) byCondition.set(key, []);
-            byCondition.get(key).push(it);
-        }
-
-        for (const [condition, subs] of byCondition) {
-            if (condition && !condition.startsWith('__')) {
-                parts.push('<h3>Условие</h3>');
-                parts.push(`<p>${escapeHtml(condition)}</p>`);
-            }
-
-            // картинки из первого item группы (у cloze все sub'ы одного вопроса)
-            const imgs = subs[0].images || [];
-            for (const img of imgs) {
-                parts.push(`<img src="${img}" alt="image">`);
-            }
-
-            const sortedSubs = [...subs].sort((a, b) => compareLabels(a.label, b.label));
-
-            const opts = sortedSubs[0].options || [];
-            if (opts.length) {
-                parts.push('<h3>Варианты ответов</h3><ol type="A">');
-                opts.forEach(o => parts.push(`<li>${escapeHtml(o)}</li>`));
-                parts.push('</ol>');
-            }
-
-            for (const it of sortedSubs) {
-                const num = it.label || it.questionNum;
-                let chosen = it.chosen || '—';
-                if (it.chosen && it.options?.length) {
-                    const idx = it.options.findIndex(o => o === it.chosen);
-                    if (idx >= 0) chosen = `${String.fromCharCode(65 + idx)}) ${it.chosen}`;
-                }
-                const ctx = cleanContext(it.subContext);
-
-                parts.push(`<div class="q${it.ok ? '' : ' fail'}">`);
-                parts.push(`<b>Вопрос ${escapeHtml(num)}</b>`);
-                if (ctx) parts.push(`<p><em>Задание:</em> ${escapeHtml(ctx)}</p>`);
-                parts.push(`<p><em>Мой ответ:</em> ${escapeHtml(chosen)}</p>`);
-                parts.push(`<p><em>Статус:</em> ${it.ok ? '✅' : '❌'}</p>`);
-                parts.push('</div>');
-            }
-        }
     }
 
     parts.push('<hr><h2>Промпт для проверки</h2>');
@@ -1050,9 +1055,11 @@ exportBtn.addEventListener('click', async () => {
         return;
     }
 
-    const hasImages = lastExport.items.some(it => (it.images || []).length > 0);
+    const hasImages = lastExport.items.some(it =>
+        (it.images || []).length > 0 || (it.optionImages || []).some(Boolean));
+
     const useHtml = hasImages
-        ? confirm('Есть картинки. Скачать HTML (картинки встроены)?\n\nOK = HTML, Отмена = TXT')
+        ? confirm('В тесте есть картинки.\n\nOK = HTML (картинки встроены)\nОтмена = TXT (только текст)')
         : false;
 
     const text = useHtml ? buildExportHtml(lastExport) : buildExportText(lastExport);
